@@ -82,6 +82,7 @@ export interface HangoutApi {
   removeFriendship(id: string): Promise<void>;
   updateProfile(input: UpdateProfileInput): Promise<void>;
   signIn(email: string, password: string): Promise<void>;
+  signInWithOAuth(provider: 'google' | 'apple'): Promise<void>;
   signUp(displayName: string, email: string, password: string): Promise<{ needsEmailConfirmation: boolean }>;
   signOut(): Promise<void>;
   resetPassword(email: string): Promise<void>;

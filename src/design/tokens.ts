@@ -27,6 +27,9 @@ export const colors = {
 export const fontFamilies = {
   sans: '"Manrope", system-ui, sans-serif',
   display: '"Outfit", sans-serif',
+  // Arabic-only family. Approved exception to the two-typeface rule: only one
+  // Latin family and the Arabic family are active per locale.
+  arabic: '"IBM Plex Sans Arabic", "Noto Sans Arabic", sans-serif',
 } as const;
 
 // Exactly three heading sizes and one body size.
@@ -41,11 +44,14 @@ export const fontWeights = {
   body: 400,
   emphasis: 600,
   heading: 900,
+  arabicHeading: 700,
 } as const;
 
 export const lineHeights = {
   heading: 1,
+  arabicHeading: 1.2,
   body: 1.6,
+  arabicBody: 1.65,
 } as const;
 
 export const measures = {
@@ -112,6 +118,7 @@ export const layout = {
   cardMin: "17.5rem",
   dialogMax: "35rem",
   control: "3rem",
+  bottomNav: "4.5rem",
   avatar: "2.5rem",
   icon: "1.25rem",
   iconLarge: "1.5rem",
@@ -138,6 +145,7 @@ export const motion = {
     uiFast: 150,
     uiDefault: 200,
     uiSlow: 250,
+    story: 400,
     entranceFast: 400,
     entranceDefault: 600,
     entranceSlow: 800,

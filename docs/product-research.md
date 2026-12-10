@@ -1,8 +1,10 @@
-# Corner — Product Research & Build Proposal
+# Hangout — Product Research & Build Proposal
 
 **Date:** 10 December 2026  
 **Status:** Research and proposal only. No product code changed yet.  
-**Working name:** Corner (current UI brand: Hangout)  
+**Working name:** Hangout (repository: `corner`)  
+**Launch cities:** Nouakchott + Los Angeles  
+**Platforms:** Android + iOS (Capacitor), plus web/PWA  
 **Goal:** Turn the existing map-first prototype into a real mobile social app: a visual, social layer for real places, built on Supabase and free/low-cost services.
 
 ---
@@ -15,7 +17,7 @@ The opportunity is **not** “another Instagram” or “another Google Maps.”
 
 The strongest market gap is spatial discovery. Instagram and TikTok make you search a place by name and scroll a global feed. Google Maps gives you reviews but a weak social graph. Snap Map shows where friends are but not what a place feels like. Mapstr and Beli prove people want social place lists, but neither is video-first, plan-first, or chat-first.
 
-The best initial market is **Nouakchott, then West Africa**, not a global launch. Local place data is thin on Google Maps, Instagram/TikTok search is poor for local spots, French/Arabic are underserved, Android dominates, and WhatsApp is the sharing layer. Density in one city beats a shallow global map.
+The launch pair is **Nouakchott + Los Angeles**. Nouakchott is the density market: local place data is thin on Google Maps, Instagram/TikTok search is poor for local spots, French/Arabic are underserved, Android dominates, and WhatsApp is the sharing layer. Los Angeles is the cultural showcase: a dense, visually driven place scene where “postcards” and plans can prove the format. Do not launch globally; build density in these two cities first.
 
 ### Recommended product shape
 
@@ -79,10 +81,10 @@ We can start immediately once the accounts/credentials in §13 are available.
 3. **Social proof beats star ratings.** Beli and Mapstr show that friends’ taste is more trusted than anonymous reviews.
 4. **Video is the cost center.** A free Supabase project has 1 GB storage; video will blow through it. Storage/egress must be offloaded to R2 and clips must be short/compressed.
 5. **Location is sensitive.** Snap Map and Zenly show the engagement upside and the privacy risk. Default to coarse/ghost/expiring location, never continuous background tracking without a clear user benefit.
-6. **Events and places are different jobs.** Partiful/Posh win events; Mapstr/Beli win places. Corner can connect them: a place profile leads to a plan, and a plan leads to a place profile.
+6. **Events and places are different jobs.** Partiful/Posh win events; Mapstr/Beli win places. Hangout can connect them: a place profile leads to a plan, and a plan leads to a place profile.
 7. **Chat is expected but hard to displace.** Do not try to replace WhatsApp. Make sharing to WhatsApp one tap, and provide in-app chat for plans and friends.
-8. **Authenticity is scarce.** BeReal’s “no filters, no staging” positioning works because it is constrained. Corner should allow real, unpolished postcards, not only polished content.
-9. **Import is a growth loop.** Mapstr explicitly imports saved places from Instagram/TikTok. Corner should let users paste a link and turn it into a place pin.
+8. **Authenticity is scarce.** BeReal’s “no filters, no staging” positioning works because it is constrained. Hangout should allow real, unpolished postcards, not only polished content.
+9. **Import is a growth loop.** Mapstr explicitly imports saved places from Instagram/TikTok. Hangout should let users paste a link and turn it into a place pin.
 10. **Local language and trust matter.** French/Arabic, WhatsApp sharing, and local moderation will beat a translated global app.
 
 ---
@@ -91,7 +93,7 @@ We can start immediately once the accounts/credentials in §13 are available.
 
 ### One-line positioning
 
-> **Corner is the map where your city becomes a feed.** See real places through short postcards from real people, then turn a place into a plan with your friends.
+> **Hangout is the map where your city becomes a feed.** See real places through short postcards from real people, then turn a place into a plan with your friends.
 
 ### What makes it different
 
@@ -279,10 +281,10 @@ Trade-offs:
 - React Router for real routes (`/map`, `/place/:id`, `/profile/:id`, `/friends`, `/chat/:id`, `/create`).
 - TanStack Query 5.108 for server cache, retries, infinite feeds; Zod 4.6 for runtime validation.
 - i18next 27 + react-i18next 18 for EN/FR/AR; RTL via `dir` and CSS logical properties.
-- DiceBear 11 for deterministic avatars (self-hosted packages; commercial use).
+- DiceBear 9.4.3 for deterministic avatars (self-hosted packages; commercial use).
 - MapLibre GL 6 + OpenFreeMap; no Google Maps lock-in.
 - Motion (existing) for sheet/story transitions; reduced motion.
-- Sentry (Capacitor/React) + PostHog for errors/analytics.
+- Sentry Capacitor 4.6 + Sentry React 10.76.2, plus PostHog for errors/analytics (deferred to observability phase).
 
 ### Supabase
 
@@ -340,7 +342,7 @@ Why not Supabase Storage for video: Free is 1 GB and image transformations are n
 ### Dynamic avatars
 
 - Keep the existing four SVG avatar styles as brand styles.
-- Add **DiceBear** self-hosted (`@dicebear/core` 11.2, `@dicebear/collection`): choose 4–6 styles that match the hand-drawn brand (e.g., Notionists, Lorelei, Adventurer, Micah, Open Peeps, Personas), with brand palette options.
+- Add **DiceBear** self-hosted (`@dicebear/core` 9.4.3, `@dicebear/collection` 9.4.3): choose 4–6 styles that match the hand-drawn brand (e.g., Notionists, Lorelei, Adventurer, Micah, Open Peeps, Personas), with brand palette options.
 - Deterministic seed = username/user ID; same seed = same avatar; no storage cost.
 - Photo avatar: camera/gallery, crop to square, resize to 256/512, upload to `avatars` bucket; RLS owner-only write; public read.
 - AI avatar: optional “stylize my photo” with consent, moderation, and a daily quota. Store both original and generated; allow revert.
@@ -469,6 +471,7 @@ The Design Constitution says missing tokens must be proposed and approved before
 ```ts
 fontFamilies.arabic = '"IBM Plex Sans Arabic", "Noto Sans Arabic", sans-serif'
 fontWeights.arabicHeading = 700
+lineHeights.arabicHeading = 1.2
 lineHeights.arabicBody = 1.65
 layout.bottomNav = "4.5rem"
 layout.storyMaxWidth = "28rem" // optional, for tablet/web framing
@@ -546,7 +549,7 @@ The current app is desktop-first. The mobile rework is not a CSS patch; it is a 
 
 ## 12. Free-tier reality check and cost model
 
-| Service | Free allowance | What it means for Corner | When to pay |
+| Service | Free allowance | What it means for Hangout | When to pay |
 |---|---|---|---|
 | **Supabase Free** | 500 MB DB, 1 GB storage, 5 GB egress, 50k MAU, 200 Realtime connections, 2M messages, 500k Edge invocations; paused after 7 days inactivity; no backups; 2 auth emails/hour | Fine for development and a small pilot; not enough for video or production reliability | **Pro $25/mo** at launch for no pause, 8 GB DB, 100 GB storage, 250 GB egress, backups, 100k MAU |
 | **Cloudflare R2** | 10 GB storage, 1M writes, 10M reads, free egress | Good for short clips and photos; free egress is the key | Beyond 10 GB: $0.0185/GB-month (2027 rate), operations |
@@ -579,8 +582,8 @@ The current app is desktop-first. The mobile rework is not a CSS patch; it is a 
 
 ### Product decisions
 
-1. **Name/brand**: keep “Hangout” or rename the app to “Corner”?
-2. **Launch city**: Nouakchott only for the first 8–12 weeks?
+1. **Name/brand**: **Hangout** (decided).
+2. **Launch cities**: **Nouakchott + Los Angeles** (decided; start with a curated LA neighborhood cluster such as Venice/Silver Lake/DTLA).
 3. **Platform order**: PWA + Android first, iOS next? Or both at once?
 4. **Auth**: Google + Apple + email fallback? Add phone OTP later (SMS costs)?
 5. **Clips**: 10–20 seconds, 720p max, original audio + royalty-free sounds? No commercial music.
@@ -594,11 +597,11 @@ Before installing, per the project constitution, approve this list (versions che
 
 - `@capacitor/core@9.1.1`, `@capacitor/cli@9.1.1`, `@capacitor/ios@9.1.1`, `@capacitor/android@9.1.1`
 - `@capacitor/camera@9.0.1`, `@capacitor/geolocation@9.0.0`, `@capacitor/push-notifications@9.0.2`, `@capacitor/app@9.0.2`, `@capacitor/browser@9.0.2`, `@capacitor/haptics@9.0.0`, `@capacitor/share@9.0.2`, `@capacitor/filesystem@9.0.0`, `@capacitor/preferences@9.0.2`, `@capacitor/network@9.0.2`, `@capacitor/status-bar@9.0.2`, `@capacitor/keyboard@9.0.0`, `@capacitor/splash-screen@9.0.2`
-- `@aparajita/capacitor-secure-storage@8.0.1`
+- `capacitor-secure-storage-plugin@0.15.0` (Capacitor 9 compatible; replaces the Capacitor 8-only `@aparajita` plugin)
 - `i18next@27.2.11`, `react-i18next@18.0.3`, `i18next-browser-languagedetector@8.3.1`
-- `@dicebear/core@11.2.0`, `@dicebear/collection@9.4.3` (verify style compatibility before install)
+- `@dicebear/core@9.4.3`, `@dicebear/collection@9.4.3` (v9 is the compatible pair; v11 core does not match the current collection peer range)
 - `zod@4.6.7`, `@tanstack/react-query@5.108.7`
-- `@sentry/capacitor@4.6.0`, `@sentry/react@11.26.0`, `posthog-js@1.458.7`
+- `@sentry/capacitor@4.6.0`, `@sentry/react@10.76.2`, `posthog-js@1.458.7` (Sentry versions must match; defer until observability phase)
 - Optional: `@capacitor-community/background-geolocation@2.0.0` only if we add opt-in presence.
 
 ---
@@ -607,7 +610,7 @@ Before installing, per the project constitution, approve this list (versions che
 
 ### Phase 0 — Foundation (1 week)
 
-- Confirm product name, city, auth providers, token additions, package list.
+- Decisions locked: Hangout, Nouakchott + Los Angeles, Android + iOS, Google/Apple auth, package list. Token additions approved and applied in Phase 0.
 - Create Supabase project; apply schema; enable PostGIS/pgvector; storage buckets; Auth providers.
 - Add Capacitor 9 + Android/iOS projects; app IDs; deep link scheme.
 - Add i18n scaffolding (EN/FR/AR), RTL, Arabic font; responsive mobile shell.

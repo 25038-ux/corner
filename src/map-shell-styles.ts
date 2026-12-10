@@ -6,7 +6,7 @@ import { tokens as t } from './design/tokens';
 export const mapShellStyles = `
 .hangout-app { background: ${t.colors.canvas}; }
 .hangout-app .brand { gap: ${t.spacing[2]}; }
-.brand-period { color: ${t.colors.brand}; margin-left: calc(${t.spacing[2]} * -1); }
+.brand-period { color: ${t.colors.brand}; margin-inline-start: calc(${t.spacing[2]} * -1); }
 .profile-button { display: grid; place-items: center; padding: ${t.spacing[0]}; background: none; border: none; border-radius: ${t.radii.pill}; }
 span[role="img"] > svg { width: 100%; height: 100%; }
 .hangout-app .topbar { padding-block: ${t.spacing[4]}; }
@@ -102,9 +102,8 @@ span[role="img"] > svg { width: 100%; height: 100%; }
 }
 @media (max-width: ${t.layout.breakpointSmall}) {
  .hangout-app .topbar { gap: ${t.spacing[3]}; }
- .hangout-app .nav { order: 3; width: 100%; }
- .hangout-app .nav-button { flex-direction: column; gap: ${t.spacing[1]}; padding: ${t.spacing[2]} ${t.spacing[1]}; }
- .map-workspace { grid-template-columns: minmax(0,1fr); height: calc(100dvh - ${t.spacing[24]} - ${t.spacing[24]}); min-height: calc(${t.spacing[24]} * 5); }
+ .hangout-app .nav { display: none; }
+ .map-workspace { grid-template-columns: minmax(0,1fr); height: calc(100dvh - ${t.spacing[24]} - ${t.spacing[24]} - ${t.layout.bottomNav} - env(safe-area-inset-bottom)); min-height: calc(${t.spacing[24]} * 5); }
  .map-sidebar { display: none; }
  .map-overlays { inset-inline-start: ${t.spacing[2]}; inset-block-start: ${t.spacing[2]}; gap: ${t.spacing[2]}; }
  .map-switch { padding: ${t.spacing[2]}; gap: ${t.spacing[1]}; }

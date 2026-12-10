@@ -194,6 +194,7 @@ export function createDemoApi(): HangoutApi {
       read().hangouts.forEach(hangout => { if (hangout.hostId === profile.id) hangout.hostName = profile.displayName; }); save();
     },
     async signIn() { throw new Error('This preview uses sample data. Connect Supabase to sign in to a real account.'); },
+    async signInWithOAuth() { throw new Error('This preview uses sample data. Connect Supabase to sign in with Google or Apple.'); },
     async signUp() { throw new Error('This preview uses sample data. Connect Supabase to create a real account.'); },
     async signOut() { read().profile = null; save(); },
     async resetPassword() { throw new Error('Connect Supabase to reset a real account password.'); },

@@ -15,9 +15,31 @@ npm run dev
 `npm run build` checks TypeScript and builds the Vercel-ready app into `dist/`.
 GitHub Actions runs the tests and production build on every push and pull request.
 
+## Mobile app (Capacitor 9)
+
+The native shell wraps the same React app. Android builds on Windows; iOS needs macOS/Xcode
+(or a macOS GitHub Actions runner). The app ID is `com.hangout.app`.
+
+```sh
+npm run cap:sync          # build + sync Android
+npm run android           # sync + open Android Studio
+npm run cap:sync:ios      # build + sync iOS (macOS only)
+npm run ios               # sync + open Xcode (macOS only)
+```
+
+Native permissions and the `com.hangout.app://auth/callback` deep link are already
+configured. Add the Supabase project values to `.env.local` before syncing so the native
+bundle points at the real backend.
+
+## Languages
+
+English, French, and Arabic ship in `src/i18n/`. The language switcher is in the header;
+Arabic switches the document to RTL and uses IBM Plex Sans Arabic. Translation keys live
+in `src/i18n/en.json`, `fr.json`, and `ar.json`; keep the three files in sync.
+
 ## Supabase: three integrated services
 
-1. **Auth** — email/password signup, email confirmation, login, password reset, session management.
+1. **Auth** — Google and Apple OAuth, email/password fallback, email confirmation, login, password reset, session management.
 2. **Database** — profiles and customizable avatars, map plans, participant limits,
    friendship requests, and unique check-ins. Row-level security protects data.
 3. **Realtime** — authenticated Postgres Changes subscriptions refresh map plans,
@@ -27,6 +49,11 @@ Create a Supabase project, then apply all files in `supabase/migrations/` in fil
 order using the Supabase SQL editor or migration workflow. Copy `.env.example` to
 `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 Never use a secret or service-role key in this browser app.
+
+Configure Google and Apple providers in Supabase Auth, then add these redirect URLs:
+`http://localhost:5173`, `https://<your-vercel-domain>/auth/callback`, and
+`com.hangout.app://auth/callback`. The step-by-step account setup is in
+`docs/account-setup.md`.
 
 Set the Auth Site URL and redirect allowlist to the deployed application URL. Use
 two different signed-in accounts to verify live plans, friend requests, and

@@ -4,6 +4,7 @@ import * as maplibregl from 'maplibre-gl';
 import { Map, Marker, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Coffee, Utensils, Gamepad2, Trees, Trophy, Landmark, MapPin, LocateFixed, Plus, Minus, RotateCcw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { Hangout, HangoutCategory } from '../data/types';
 import { tokens as t } from '../design/tokens';
 import { mapStyles } from './map-styles';
@@ -36,13 +37,16 @@ const center: [number, number] = [-9.142, 38.722];
 const styleUrl = 'https://tiles.openfreemap.org/styles/liberty';
 
 function MapPinButton({ hangout, selected, hot, onSelect }: { hangout: Hangout; selected: boolean; hot: boolean; onSelect: () => void }) {
+  const { t: tr } = useTranslation();
   const Icon = categoryIcons[hangout.category] ?? MapPin;
-  return <button type="button" className={`hangout-map__pin${selected ? ' is-selected' : ''}${hot ? ' is-hot' : ''}`} aria-label={`${hangout.title}${hot ? `, ${hangout.visitCount} check-ins` : ''}`} aria-pressed={selected} onClick={event => { event.stopPropagation(); onSelect(); }}>
-    <Icon aria-hidden="true" />{hot && <span className="hangout-map__count">{hangout.visitCount} check-ins</span>}
+  const checkins = tr('map.checkinsShort', { count: hangout.visitCount });
+  return <button type="button" className={`hangout-map__pin${selected ? ' is-selected' : ''}${hot ? ' is-hot' : ''}`} aria-label={`${hangout.title}${hot ? `, ${checkins}` : ''}`} aria-pressed={selected} onClick={event => { event.stopPropagation(); onSelect(); }}>
+    <Icon aria-hidden="true" />{hot && <span className="hangout-map__count">{checkins}</span>}
   </button>;
 }
 
 export default function HangoutMap({ hangouts, selectedId, picking, pickedSpot, onSelect, onPick, showPublic, showHot }: HangoutMapProps) {
+  const { t: tr } = useTranslation();
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
   const markersRef = useRef<Array<{ marker: Marker; root: Root }>>([]);
@@ -105,27 +109,27 @@ export default function HangoutMap({ hangouts, selectedId, picking, pickedSpot, 
       markersRef.current.push({ marker: new Marker({ element: node, anchor: 'bottom' }).setLngLat([hangout.longitude, hangout.latitude]).addTo(map), root });
     });
     if (pickedSpot) {
-      const node = document.createElement('div'); node.className = 'hangout-map__picked'; node.setAttribute('aria-label', 'Selected meeting spot');
+      const node = document.createElement('div'); node.className = 'hangout-map__picked'; node.setAttribute('aria-label', tr('map.picked'));
       const root = createRoot(node); root.render(<MapPin aria-hidden="true" />);
       markersRef.current.push({ marker: new Marker({ element: node, anchor: 'bottom' }).setLngLat([pickedSpot.longitude, pickedSpot.latitude]).addTo(map), root });
     }
-  }, [hangouts, selectedId, showPublic, showHot, pickedSpot, onSelect, ready]);
+  }, [hangouts, selectedId, showPublic, showHot, pickedSpot, onSelect, ready, tr]);
 
   const move = useCallback((centerPoint: [number, number], zoom?: number) => mapRef.current?.flyTo({ center: centerPoint, ...(zoom ? { zoom } : {}), duration: prefersReducedMotion ? 0 : Number(t.motion.duration.uiDefault) }), [prefersReducedMotion]);
   const [locationMessage, setLocationMessage] = useState('');
-  const locate = () => { if (!navigator.geolocation) { setLocationMessage('Location is not available in this browser. You can move the map manually.'); return; } navigator.geolocation.getCurrentPosition(position => { move([position.coords.longitude, position.coords.latitude]); setLocationMessage(''); }, () => setLocationMessage('Location access was not available. You can still move the map manually.'), { enableHighAccuracy: false, timeout: 8000 }); };
+  const locate = () => { if (!navigator.geolocation) { setLocationMessage(tr('map.locationUnavailable')); return; } navigator.geolocation.getCurrentPosition(position => { move([position.coords.longitude, position.coords.latitude]); setLocationMessage(''); }, () => setLocationMessage(tr('map.locationDenied')), { enableHighAccuracy: false, timeout: 8000 }); };
   const retry = () => { setError(false); mapRef.current?.setStyle(styleUrl); };
 
   return <section className={`hangout-map${picking ? ' is-picking' : ''}`} aria-label="Hangout map">
     <div className="hangout-map__canvas" ref={hostRef} />
     <div className="hangout-map__controls" aria-label="Map controls">
-      <button type="button" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn({ duration: prefersReducedMotion ? t.motion.duration.reduced : t.motion.duration.uiDefault })}><Plus /></button>
-      <button type="button" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut({ duration: prefersReducedMotion ? t.motion.duration.reduced : t.motion.duration.uiDefault })}><Minus /></button>
-      <button type="button" aria-label="Recenter map on Lisbon" onClick={() => move(center, 13)}><RotateCcw /></button>
-      <button type="button" aria-label="Locate me" onClick={locate}><LocateFixed /></button>
+      <button type="button" aria-label={tr('map.zoomIn')} onClick={() => mapRef.current?.zoomIn({ duration: prefersReducedMotion ? t.motion.duration.reduced : t.motion.duration.uiDefault })}><Plus /></button>
+      <button type="button" aria-label={tr('map.zoomOut')} onClick={() => mapRef.current?.zoomOut({ duration: prefersReducedMotion ? t.motion.duration.reduced : t.motion.duration.uiDefault })}><Minus /></button>
+      <button type="button" aria-label={tr('map.recenter')} onClick={() => move(center, 13)}><RotateCcw /></button>
+      <button type="button" aria-label={tr('map.locate')} onClick={locate}><LocateFixed /></button>
     </div>
-    {picking && <p className="hangout-map__hint" role="status">Click the map to choose a meeting spot.</p>}
+    {picking && <p className="hangout-map__hint" role="status">{tr('map.pickHint')}</p>}
     {locationMessage && <p className="hangout-map__hint" role="status">{locationMessage}</p>}
-    {error && <div className="hangout-map__error" role="alert"><p>The map could not load. Check your connection and try again.</p><button type="button" onClick={retry}>Retry map</button></div>}
+    {error && <div className="hangout-map__error" role="alert"><p>{tr('map.error')}</p><button type="button" onClick={retry}>{tr('map.retry')}</button></div>}
   </section>;
 }

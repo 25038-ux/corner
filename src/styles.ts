@@ -128,6 +128,15 @@ dialog::backdrop { background: color-mix(in srgb, ${t.colors.textPrimary}, ${t.c
 .auth-toggle { display: flex; justify-content: center; margin-top: ${t.spacing[4]}; }
 .loading { padding: ${t.spacing[12]}; text-align: center; }
 .sr-only { position: absolute; width: ${t.borders.thin}; height: ${t.borders.thin}; padding: ${t.spacing[0]}; margin: ${t.spacing[0]}; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: none; }
+.language-select { display: inline-flex; align-items: center; gap: ${t.spacing[1]}; min-height: ${t.layout.control}; padding: ${t.spacing[1]} ${t.spacing[2]}; border: ${t.borders.thin} solid ${t.colors.border}; border-radius: ${t.radii.pill}; background: ${t.colors.surface}; }
+.language-select svg { width: ${t.layout.icon}; height: ${t.layout.icon}; }
+.language-select select { border: none; background: none; color: inherit; padding: ${t.spacing[0]} ${t.spacing[1]}; cursor: pointer; font-size: ${t.typeScale.body}; }
+.auth-oauth { display: grid; gap: ${t.spacing[3]}; margin-bottom: ${t.spacing[4]}; }
+.auth-divider { display: flex; justify-content: center; color: ${t.colors.textSecondary}; }
+.bottom-nav { display: none; }
+.sidebar-intro p, .browse-banner h1 { white-space: pre-line; }
+html[lang="ar"] body, html[lang="ar"] button, html[lang="ar"] input, html[lang="ar"] select, html[lang="ar"] textarea { font-family: ${t.fontFamilies.arabic}; line-height: ${t.lineHeights.arabicBody}; }
+html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3 { font-family: ${t.fontFamilies.arabic}; font-weight: ${t.fontWeights.arabicHeading}; line-height: ${t.lineHeights.arabicHeading}; }
 @media (max-width: ${t.layout.breakpointLarge}) {
  .topbar { flex-wrap: wrap; }
  .topbar .nav { order: 3; margin-inline: auto; }
@@ -140,8 +149,15 @@ dialog::backdrop { background: color-mix(in srgb, ${t.colors.textPrimary}, ${t.c
  .people-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: ${t.layout.breakpointSmall}) {
- .page { padding-inline: ${t.spacing[4]}; }
+ .page { padding-inline: ${t.spacing[4]}; padding-bottom: calc(${t.layout.bottomNav} + env(safe-area-inset-bottom)); }
+ .map-page { padding-bottom: 0; }
  h1 { font-size: ${t.typeScale.heading2}; }
+ .bottom-nav { position: fixed; inset-inline: ${t.spacing[0]}; inset-block-end: ${t.spacing[0]}; z-index: 40; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: ${t.spacing[1]} ${t.spacing[2]} calc(${t.spacing[1]} + env(safe-area-inset-bottom)); background: ${t.colors.surface}; border-block-start: ${t.borders.thin} solid ${t.colors.border}; }
+ .bottom-nav-button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: ${t.spacing[1]}; min-height: ${t.layout.control}; padding: ${t.spacing[1]}; background: none; border: none; border-radius: ${t.radii.medium}; color: ${t.colors.textSecondary}; }
+ .bottom-nav-button.active { color: ${t.colors.textPrimary}; }
+ .bottom-nav-button svg { width: ${t.layout.icon}; height: ${t.layout.icon}; }
+ .bottom-nav-create { color: ${t.colors.textPrimary}; }
+ .bottom-nav-create-mark { display: grid; place-items: center; width: ${t.layout.control}; height: ${t.layout.control}; border: ${t.borders.strong} solid ${t.colors.textPrimary}; border-radius: ${t.radii.pill}; background: ${t.colors.accent}; }
  .topbar { gap: ${t.spacing[3]}; padding-block: ${t.spacing[4]}; }
  .top-actions .create-label { display: none; }
  .top-actions .button { padding-inline: ${t.spacing[3]}; }

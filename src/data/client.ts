@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { createDemoApi, resetPreviewCache } from './demo';
+import { authStorage, closeAuthBrowser, getAuthRedirectUrl, isNative, openAuthUrl } from '../lib/native';
 import type { AppData, CreateHangoutInput, Friendship, Hangout, HangoutApi, Profile } from './types';
 
 const env = (import.meta as ImportMeta & { env?: Record<string, string | boolean | undefined> }).env ?? {};
@@ -27,7 +28,13 @@ function checkConfiguration(): string | null {
 
 export const configurationError = checkConfiguration();
 export const isDemoMode = !supabaseUrl && !publishableKey;
-const supabase = !isDemoMode && !configurationError ? createClient(supabaseUrl, publishableKey) : null;
+const supabase = !isDemoMode && !configurationError ? createClient(supabaseUrl, publishableKey, {
+  auth: {
+    flowType: 'pkce',
+    detectSessionInUrl: !isNative,
+    storage: authStorage,
+  },
+}) : null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(listener => listener());
 const recoveryListeners = new Set<(value: boolean) => void>();
@@ -146,6 +153,23 @@ function client() {
   return supabase;
 }
 
+// Called by the native deep-link listener after the system browser returns.
+export async function handleAuthRedirect(url: string): Promise<void> {
+  if (!supabase) return;
+  try {
+    const parsed = new URL(url);
+    const description = parsed.searchParams.get('error_description');
+    if (description) throw new Error(description);
+    const code = parsed.searchParams.get('code');
+    if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) throw userError(error);
+    }
+  } finally {
+    await closeAuthBrowser();
+  }
+}
+
 async function currentUserId(): Promise<string> {
   const { data, error } = await client().auth.getSession();
   if (error) throw userError(error);
@@ -216,9 +240,17 @@ const liveApi: HangoutApi = {
     const { error } = await client().auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw userError(error);
   },
+  async signInWithOAuth(provider) {
+    const { data, error } = await client().auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: getAuthRedirectUrl(), skipBrowserRedirect: true },
+    });
+    if (error) throw userError(error);
+    if (data.url) await openAuthUrl(data.url);
+  },
   async signUp(displayName, email, password) {
     const { data, error } = await client().auth.signUp({ email: email.trim(), password,
-      options: { data: { display_name: displayName.trim() }, emailRedirectTo: typeof window === 'undefined' ? undefined : window.location.origin } });
+      options: { data: { display_name: displayName.trim() }, emailRedirectTo: getAuthRedirectUrl() } });
     if (error) throw userError(error);
     return { needsEmailConfirmation: !data.session };
   },
@@ -228,7 +260,7 @@ const liveApi: HangoutApi = {
   },
   async resetPassword(email) {
     const { error } = await client().auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: typeof window === 'undefined' ? undefined : window.location.origin,
+      redirectTo: getAuthRedirectUrl(),
     });
     if (error) throw userError(error);
   },
