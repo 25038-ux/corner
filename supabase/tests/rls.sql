@@ -37,11 +37,11 @@ select set_config('request.jwt.claims', '{"sub":"c0de0000-0000-4000-8000-0000000
 
 insert into hangout_test_ids
 select 'public', id from public.create_hangout(
-  'Public coffee', '', 'Test cafe', now() + interval '7 days', 2, 'public', 'coffee'
+  'Public coffee', '', 'Test cafe', 38.722, -9.142, now() + interval '7 days', 2, 'public', 'coffee'
 );
 insert into hangout_test_ids
 select 'private', id from public.create_hangout(
-  'Friends picnic', '', 'Test park', now() + interval '7 days', 3, 'friends', 'outdoors'
+  'Friends picnic', '', 'Test park', 38.722, -9.142, now() + interval '7 days', 3, 'friends', 'outdoors'
 );
 insert into hangout_test_ids
 select 'alice_friendship', id from public.request_friendship('c0de0000-0000-4000-8000-000000000002');
@@ -158,7 +158,7 @@ do $$ begin
   begin
     perform public.update_hangout(
       (select id from hangout_test_ids where name = 'private'), 'Friends picnic', '',
-      'Test park', now() + interval '7 days', 2, 'friends', 'outdoors'
+      'Test park', 38.722, -9.142, now() + interval '7 days', 2, 'friends', 'outdoors'
     );
     raise exception 'Capacity incorrectly shrunk below attendance';
   exception when invalid_parameter_value then null;
@@ -218,7 +218,7 @@ do $$ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.create_hangout('Anonymous plan', '', 'Cafe', now() + interval '1 day', 2, 'public', 'coffee');
+    perform public.create_hangout('Anonymous plan', '', 'Cafe', 38.722, -9.142, now() + interval '1 day', 2, 'public', 'coffee');
     raise exception 'Anonymous mutation incorrectly allowed';
   exception when insufficient_privilege then null;
   end;

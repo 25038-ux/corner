@@ -141,6 +141,7 @@ dialog::backdrop { background: color-mix(in srgb, ${t.colors.textPrimary}, ${t.c
 }
 @media (max-width: ${t.layout.breakpointSmall}) {
  .page { padding-inline: ${t.spacing[4]}; }
+ h1 { font-size: ${t.typeScale.heading2}; }
  .topbar { gap: ${t.spacing[3]}; padding-block: ${t.spacing[4]}; }
  .top-actions .create-label { display: none; }
  .top-actions .button { padding-inline: ${t.spacing[3]}; }

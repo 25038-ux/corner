@@ -84,5 +84,7 @@ export interface HangoutApi {
   signIn(email: string, password: string): Promise<void>;
   signUp(displayName: string, email: string, password: string): Promise<{ needsEmailConfirmation: boolean }>;
   signOut(): Promise<void>;
+  resetPassword(email: string): Promise<void>;
+  updatePassword(password: string): Promise<void>;
   resumeDemo(): Promise<void>;
 }

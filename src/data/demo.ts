@@ -104,10 +104,9 @@ function friendOf(id: string): boolean {
 
 export function resetPreviewCache(): void { state = null; }
 
-export function createDemoApi(notify: () => void): HangoutApi {
+export function createDemoApi(): HangoutApi {
   const save = () => {
     try { globalThis.localStorage?.setItem(storageKey, JSON.stringify(read())); } catch { /* The preview still works for this visit. */ }
-    notify();
   };
   return {
     async load() {
@@ -197,6 +196,8 @@ export function createDemoApi(notify: () => void): HangoutApi {
     async signIn() { throw new Error('This preview uses sample data. Connect Supabase to sign in to a real account.'); },
     async signUp() { throw new Error('This preview uses sample data. Connect Supabase to create a real account.'); },
     async signOut() { read().profile = null; save(); },
+    async resetPassword() { throw new Error('Connect Supabase to reset a real account password.'); },
+    async updatePassword() { throw new Error('Connect Supabase to change a real account password.'); },
     async resumeDemo() { read().profile = read().previewProfile; save(); },
   };
 }

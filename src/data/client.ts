@@ -30,6 +30,23 @@ export const isDemoMode = !supabaseUrl && !publishableKey;
 const supabase = !isDemoMode && !configurationError ? createClient(supabaseUrl, publishableKey) : null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(listener => listener());
+const recoveryListeners = new Set<(value: boolean) => void>();
+let passwordRecovery = false;
+
+function setPasswordRecovery(value: boolean): void {
+  if (passwordRecovery === value) return;
+  passwordRecovery = value;
+  recoveryListeners.forEach(listener => listener(value));
+}
+
+export function isPasswordRecovery(): boolean {
+  return passwordRecovery;
+}
+
+export function subscribeToPasswordRecovery(listener: (value: boolean) => void): () => void {
+  recoveryListeners.add(listener);
+  return () => { recoveryListeners.delete(listener); };
+}
 
 type RealtimeChannel = NonNullable<ReturnType<NonNullable<typeof supabase>['channel']>>;
 let realtimeChannel: RealtimeChannel | null = null;
@@ -77,11 +94,13 @@ if (typeof window !== 'undefined') {
   });
 }
 
-supabase?.auth.onAuthStateChange((_event, session) => {
+supabase?.auth.onAuthStateChange((event, session) => {
   // Supabase warns against making auth calls inside this callback. Defer lifecycle
   // work so token refresh/sign-out handlers can finish before channel changes.
   queueMicrotask(() => {
     authenticatedUserId = session?.user.id ?? null;
+    if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
+    if (event === 'SIGNED_OUT') setPasswordRecovery(false);
     syncRealtime();
     notify();
   });
@@ -138,7 +157,6 @@ async function rpc(name: string, parameters: Record<string, unknown>): Promise<v
   await currentUserId();
   const { error } = await client().rpc(name, parameters);
   if (error) throw userError(error);
-  notify();
 }
 
 function hangoutParameters(input: CreateHangoutInput): Record<string, unknown> {
@@ -193,26 +211,33 @@ const liveApi: HangoutApi = {
     const { error } = await client().from('profiles').update({ display_name: input.displayName.trim(), username: input.username?.trim().toLowerCase() || null,
       bio: input.bio.trim(), city: input.city.trim(), ...(input.avatarStyle ? { avatar_style: input.avatarStyle } : {}) }).eq('id', id);
     if (error) throw userError(error);
-    notify();
   },
   async signIn(email, password) {
     const { error } = await client().auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw userError(error);
-    notify();
   },
   async signUp(displayName, email, password) {
     const { data, error } = await client().auth.signUp({ email: email.trim(), password,
       options: { data: { display_name: displayName.trim() }, emailRedirectTo: typeof window === 'undefined' ? undefined : window.location.origin } });
     if (error) throw userError(error);
-    notify();
     return { needsEmailConfirmation: !data.session };
   },
   async signOut() {
     const { error } = await client().auth.signOut();
     if (error) throw userError(error);
-    notify();
+  },
+  async resetPassword(email) {
+    const { error } = await client().auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: typeof window === 'undefined' ? undefined : window.location.origin,
+    });
+    if (error) throw userError(error);
+  },
+  async updatePassword(password) {
+    const { error } = await client().auth.updateUser({ password });
+    if (error) throw userError(error);
+    setPasswordRecovery(false);
   },
   async resumeDemo() { throw new Error('This app is connected to Supabase. Sign in with your account to continue.'); },
 };
 
-export const api: HangoutApi = isDemoMode ? createDemoApi(notify) : liveApi;
+export const api: HangoutApi = isDemoMode ? createDemoApi() : liveApi;

@@ -48,6 +48,13 @@ export default function HangoutMap({ hangouts, selectedId, picking, pickedSpot, 
   const markersRef = useRef<Array<{ marker: Marker; root: Root }>>([]);
   const [error, setError] = useState(false);
   const [ready, setReady] = useState(false);
+  const clearMarkers = useCallback(() => {
+    const markers = markersRef.current;
+    markersRef.current = [];
+    // Marker roots are separate React roots. Defer unmounting so it never runs
+    // synchronously inside the parent tree's render or cleanup.
+    markers.forEach(({ marker, root }) => { marker.remove(); queueMicrotask(() => root.unmount()); });
+  }, []);
   const prefersReducedMotion = useMemo(() => typeof window !== 'undefined' && window.matchMedia(t.motion.reducedMotionQuery).matches, []);
 
   useEffect(() => {
@@ -74,7 +81,7 @@ export default function HangoutMap({ hangouts, selectedId, picking, pickedSpot, 
       });
       map.on('error', () => { if (!map.isStyleLoaded()) setError(true); });
     } catch { setError(true); }
-    return () => { markersRef.current.forEach(({ marker, root }) => { root.unmount(); marker.remove(); }); markersRef.current = []; mapRef.current?.remove(); mapRef.current = null; };
+    return () => { clearMarkers(); mapRef.current?.remove(); mapRef.current = null; };
     // Initialize the map once; click behavior is refreshed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -90,8 +97,7 @@ export default function HangoutMap({ hangouts, selectedId, picking, pickedSpot, 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    markersRef.current.forEach(({ marker, root }) => { root.unmount(); marker.remove(); });
-    markersRef.current = [];
+    clearMarkers();
     hangouts.filter(h => h.visibility !== 'public' || showPublic).forEach(hangout => {
       const node = document.createElement('div');
       const root = createRoot(node);

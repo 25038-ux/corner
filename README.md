@@ -11,11 +11,13 @@ npm ci
 npm run dev
 ```
 
+`npm test` runs the preview-mode data tests with Node's built-in test runner.
 `npm run build` checks TypeScript and builds the Vercel-ready app into `dist/`.
+GitHub Actions runs the tests and production build on every push and pull request.
 
 ## Supabase: three integrated services
 
-1. **Auth** — email/password signup, email confirmation, login, session management.
+1. **Auth** — email/password signup, email confirmation, login, password reset, session management.
 2. **Database** — profiles and customizable avatars, map plans, participant limits,
    friendship requests, and unique check-ins. Row-level security protects data.
 3. **Realtime** — authenticated Postgres Changes subscriptions refresh map plans,
@@ -58,7 +60,7 @@ self-reported; moderation, reporting, account recovery, and location verificatio
 are not implemented. Database migrations must be applied and tested in a real
 Supabase project before claiming the three services are active.
 
-The production build and local data behavior checks passed during development.
-Live backend and browser verification are reported separately in the delivery.
+The production build and preview-mode data tests pass in CI. Live backend verification
+still requires applying the migrations and configuring a Supabase project.
 The Git history records actual commits as work is completed; preparation work
 must be disclosed according to the event's rules.

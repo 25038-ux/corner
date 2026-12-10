@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { CalendarDays, Check, Coffee, Compass, Flame, Gamepad2, Heart, HeartHandshake, Map, MapPin, Plus, Search, Sparkles, Sprout, Users, Utensils, Volleyball, X } from 'lucide-react';
 import clsx from 'clsx';
-import { api, configurationError, isDemoMode, subscribeToDataChanges } from './data/client';
+import { api, configurationError, isDemoMode, isPasswordRecovery, subscribeToDataChanges, subscribeToPasswordRecovery } from './data/client';
 import type { AppData, Hangout, Profile } from './data/types';
 import { tokens as t } from './design/tokens';
 import { Avatar } from './components/Avatar';
@@ -10,7 +10,7 @@ import { AuthForm, CreateForm, ProfileForm, type Action, type Spot } from './com
 
 const HangoutMap = lazy(() => import('./components/HangoutMap'));
 type Page = 'map' | 'browse' | 'plans' | 'friends';
-type Modal = { kind: 'create' | 'auth' | 'profile' } | { kind: 'event'; id: string };
+type Modal = { kind: 'create' | 'auth' | 'profile' } | { kind: 'event' | 'edit'; id: string };
 const categories: { id: Hangout['category'] | 'all'; label: string; icon: typeof Coffee }[] = [
   { id: 'all', label: 'All vibes', icon: Sparkles }, { id: 'coffee', label: 'Coffee', icon: Coffee },
   { id: 'food', label: 'Food', icon: Utensils }, { id: 'outdoors', label: 'Outside', icon: Sprout },
@@ -40,17 +40,20 @@ export default function MapApp() {
   const loadVersion = useRef(0);
   const celebrationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduce = useReducedMotion();
+  const [recovery, setRecovery] = useState(isPasswordRecovery);
+  useEffect(() => subscribeToPasswordRecovery(setRecovery), []);
+  useEffect(() => { if (recovery) setModal({ kind: 'auth' }); }, [recovery]);
   const reload = useCallback(async () => {
     const version = ++loadVersion.current;
-    try { const result = await api.load(); if (version === loadVersion.current) setData(result); }
-    catch (error) { if (version === loadVersion.current) setNotice({ text: error instanceof Error ? error.message : 'Could not load plans. Please try again.', error: true }); }
+    try { const result = await api.load(); if (version === loadVersion.current) setData(result); return true; }
+    catch (error) { if (version === loadVersion.current) setNotice({ text: error instanceof Error ? error.message : 'Could not load plans. Please try again.', error: true }); return false; }
   }, []);
   useEffect(() => { void reload(); return subscribeToDataChanges(() => void reload()); }, [reload]);
   useEffect(() => () => { if (celebrationTimer.current) clearTimeout(celebrationTimer.current); }, []);
   useEffect(() => { if (modal && !dialog.current?.open) dialog.current?.showModal(); if (!modal && dialog.current?.open) dialog.current?.close(); }, [modal]);
   const perform: Action = async (action, message, close = false) => {
     setBusy(true); setNotice(null);
-    try { await action(); await reload(); setNotice({ text: message }); if (typeof close === 'function' ? close() : close) setModal(null); return true; }
+    try { await action(); const refreshed = await reload(); if (refreshed) setNotice({ text: message }); if (typeof close === 'function' ? close() : close) setModal(null); return true; }
     catch (error) { setNotice({ text: error instanceof Error ? error.message : 'Please try again.', error: true }); return false; }
     finally { setBusy(false); }
   };
@@ -69,15 +72,18 @@ export default function MapApp() {
     }
   };
   const changePage = (next: Page) => { setPage(next); setCategory('all'); setSearch(''); setPicking(false); };
-  const filtered = (data?.hangouts ?? []).filter(h => h.status === 'active' && new Date(h.startsAt) > new Date())
-    .filter(h => (page !== 'plans' || h.isJoined || h.isHost) && (category === 'all' || h.category === category)
+  const now = Date.now();
+  const filtered = (data?.hangouts ?? [])
+    .filter(h => page === 'plans' ? (h.isJoined || h.isHost) : (h.status === 'active' && Date.parse(h.startsAt) > now))
+    .filter(h => (category === 'all' || h.category === category)
       && (page !== 'map' || showPublic || h.visibility !== 'public')
       && `${h.title} ${h.location} ${h.hostName}`.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    .sort((a, b) => page === 'plans' ? b.startsAt.localeCompare(a.startsAt) : a.startsAt.localeCompare(b.startsAt));
   const selected = filtered.find(h => h.id === selectedId);
   const current = modal?.kind === 'event' ? data?.hangouts.find(h => h.id === modal.id) : null;
+  const editing = modal?.kind === 'edit' ? data?.hangouts.find(h => h.id === modal.id) : null;
   const hostFor = (id: string) => id === data?.profile?.id ? data.profile : data?.people.find(p => p.id === id);
-  const title = modal?.kind === 'create' ? 'Drop a good plan.' : modal?.kind === 'auth' ? 'Find your people.' : modal?.kind === 'profile' ? 'Make it you.' : 'The good details';
+  const title = modal?.kind === 'create' ? 'Drop a good plan.' : modal?.kind === 'edit' ? 'Tune the plan.' : modal?.kind === 'auth' ? 'Find your people.' : modal?.kind === 'profile' ? 'Make it you.' : 'The good details';
   const press = reduce ? undefined : { scale: t.motion.scale.press };
   const transition = { duration: (reduce ? 0 : t.motion.duration.uiDefault) / 1000, ease };
 
@@ -111,9 +117,10 @@ export default function MapApp() {
     </main>
     <dialog ref={dialog} aria-labelledby="dialog-title" onCancel={() => setModal(null)} onClose={() => setModal(null)} onClick={e => { if (e.target === dialog.current) setModal(null); }}><div className="dialog-header"><h3 id="dialog-title">{title}</h3><button className="icon-button" aria-label="Close dialog" onClick={() => setModal(null)}><X /></button></div><div className="dialog-body">
       {modal?.kind === 'create' && spot && <CreateForm busy={busy} spot={spot} onSubmit={input => perform(async () => { await api.createHangout(input); setSpot(null); }, 'Your plan is on the map. Let the good times find you.', true)} />}
-      {modal?.kind === 'auth' && <AuthForm busy={busy} onAction={perform} />}
+      {modal?.kind === 'edit' && editing && <CreateForm busy={busy} spot={{ latitude: editing.latitude, longitude: editing.longitude }} initial={editing} onSubmit={input => perform(() => api.updateHangout(editing.id, input), 'Plan updated. See you there.', true)} />}
+      {modal?.kind === 'auth' && <AuthForm busy={busy} onAction={perform} recovery={recovery} />}
       {modal?.kind === 'profile' && data?.profile && <ProfileForm profile={data.profile} busy={busy} onAction={perform} />}
-      {modal?.kind === 'event' && current && <EventDetails event={current} host={hostFor(current.hostId)} busy={busy} onAction={perform} onJoin={() => void join(current)} onMap={() => { setModal(null); setPage('map'); select(current.id); }} />}
+      {modal?.kind === 'event' && current && <EventDetails event={current} host={hostFor(current.hostId)} busy={busy} onAction={perform} onJoin={() => void join(current)} onEdit={() => setModal({ kind: 'edit', id: current.id })} onMap={() => { setModal(null); setPage('map'); select(current.id); }} />}
       {notice?.error && <p className="form-error" role="alert">{notice.text}</p>}
     </div></dialog>
   </div>;
@@ -121,17 +128,21 @@ export default function MapApp() {
 
 function JoinButton({ event, busy, onJoin, onVisit }: { event: Hangout; busy: boolean; onJoin: () => void; onVisit: () => void }) {
   const reduce = useReducedMotion();
-  return <motion.button whileTap={reduce ? undefined : { scale: t.motion.scale.press }} transition={{ duration: t.motion.duration.uiDefault / 1000, ease }} className={clsx('button', event.isVisited ? 'secondary' : 'accent')} disabled={busy || event.isVisited || (!event.isJoined && event.spotsRemaining === 0)} onClick={event.isJoined ? onVisit : onJoin}>{event.isVisited ? <><Check />Checked in</> : event.isJoined ? <><MapPin />I’m here</> : event.spotsRemaining === 0 ? 'Full house' : <><Plus />I’m in</>}</motion.button>;
+  const past = Date.parse(event.startsAt) <= Date.now();
+  const closed = event.status !== 'active' || (past && !event.isJoined);
+  return <motion.button whileTap={reduce ? undefined : { scale: t.motion.scale.press }} transition={{ duration: t.motion.duration.uiDefault / 1000, ease }} className={clsx('button', event.isVisited ? 'secondary' : 'accent')} disabled={busy || event.isVisited || closed || (!event.isJoined && event.spotsRemaining === 0)} onClick={event.isJoined ? onVisit : onJoin}>{event.isVisited ? <><Check />Checked in</> : event.status === 'canceled' ? 'Canceled' : past && !event.isJoined ? 'Past plan' : event.isJoined ? <><MapPin />I’m here</> : event.spotsRemaining === 0 ? 'Full house' : <><Plus />I’m in</>}</motion.button>;
 }
 
 function EventCard({ event, host, onOpen }: { event: Hangout; host?: Profile; onOpen: () => void }) {
   const Icon = iconFor(event.category); const reduce = useReducedMotion();
-  return <motion.article whileHover={reduce ? undefined : { y: -parseFloat(t.spacing[1]) * 16 }} transition={{ duration: t.motion.duration.uiDefault / 1000, ease }} className="event-card"><div className={clsx('activity-art', event.category)}><Icon className="activity-art-symbol" /><span className="activity-art-avatar"><Avatar style={host?.avatarStyle} size="large" /></span><span className="event-tag">{event.isHost ? 'Your plan' : event.isJoined ? 'You’re going' : event.visibility === 'friends' ? 'Your circle' : 'New faces welcome'}</span></div><div className="event-content"><p className="event-meta"><CalendarDays />{dateLabel(event.startsAt)} · {timeLabel(event.startsAt)}</p><h3><button className="title-button" onClick={onOpen}>{event.title}</button></h3><p className="event-place"><MapPin />{event.location}</p><div className="event-bottom"><span className="attendees"><Avatar style={host?.avatarStyle} name={event.hostName} /><span>{event.spotsRemaining} spots left</span></span><button className="button accent" onClick={onOpen}>See plan</button></div></div></motion.article>;
+  const past = Date.parse(event.startsAt) <= Date.now();
+  return <motion.article whileHover={reduce ? undefined : { y: -parseFloat(t.spacing[1]) * 16 }} transition={{ duration: t.motion.duration.uiDefault / 1000, ease }} className="event-card"><div className={clsx('activity-art', event.category)}><Icon className="activity-art-symbol" /><span className="activity-art-avatar"><Avatar style={host?.avatarStyle} size="large" /></span><span className="event-tag">{event.status === 'canceled' ? 'Canceled' : past ? 'Past plan' : event.isHost ? 'Your plan' : event.isJoined ? 'You’re going' : event.visibility === 'friends' ? 'Your circle' : 'New faces welcome'}</span></div><div className="event-content"><p className="event-meta"><CalendarDays />{dateLabel(event.startsAt)} · {timeLabel(event.startsAt)}</p><h3><button className="title-button" onClick={onOpen}>{event.title}</button></h3><p className="event-place"><MapPin />{event.location}</p><div className="event-bottom"><span className="attendees"><Avatar style={host?.avatarStyle} name={event.hostName} /><span>{event.status === 'canceled' ? 'Canceled' : past ? 'Past plan' : `${event.spotsRemaining} spots left`}</span></span><button className="button accent" onClick={onOpen}>See plan</button></div></div></motion.article>;
 }
 
-function EventDetails({ event, host, busy, onAction, onJoin, onMap }: { event: Hangout; host?: Profile; busy: boolean; onAction: Action; onJoin: () => void; onMap: () => void }) {
+function EventDetails({ event, host, busy, onAction, onJoin, onEdit, onMap }: { event: Hangout; host?: Profile; busy: boolean; onAction: Action; onJoin: () => void; onEdit: () => void; onMap: () => void }) {
   const [cancel, setCancel] = useState(false);
-  return <><div className="detail-intro"><Avatar style={host?.avatarStyle} size="large" /><div><span className="muted">{event.hostName} is making a plan</span><h2>{event.title}</h2></div></div><div className="detail-list"><p><CalendarDays />{dateLabel(event.startsAt)} at {timeLabel(event.startsAt)}</p><p><MapPin />{event.location}</p><p><Users />{event.participantCount} of {event.capacity} people · {event.visibility === 'friends' ? 'Friends only' : 'Open invite'}</p>{event.visitCount > 0 && <p><Flame />{event.visitCount} check-ins at this plan</p>}</div><p>{event.description}</p><div className="detail-actions"><JoinButton event={event} busy={busy} onJoin={onJoin} onVisit={() => void onAction(() => api.visitHangout(event.id), 'You’re checked in. Enjoy the company!')} /><button className="button secondary" onClick={onMap}><Map />Show on map</button></div>{event.isJoined && !event.isHost && <button className="text-button" disabled={busy} onClick={() => void onAction(() => api.leaveHangout(event.id), 'You’ve left this plan.', true)}>Leave this plan</button>}{event.isHost && <button className="text-button" onClick={() => setCancel(!cancel)}>Cancel this plan</button>}{cancel && <div className="form"><p>Cancel this hangout for everyone?</p><button className="button danger" disabled={busy} onClick={() => void onAction(() => api.cancelHangout(event.id), 'The plan is canceled.', true)}>Yes, cancel it</button></div>}</>;
+  const past = Date.parse(event.startsAt) <= Date.now();
+  return <><div className="detail-intro"><Avatar style={host?.avatarStyle} size="large" /><div><span className="muted">{event.hostName} is making a plan</span><h2>{event.title}</h2></div></div><div className="detail-list"><p><CalendarDays />{dateLabel(event.startsAt)} at {timeLabel(event.startsAt)}</p><p><MapPin />{event.location}</p><p><Users />{event.participantCount} of {event.capacity} people · {event.visibility === 'friends' ? 'Friends only' : 'Open invite'}</p>{event.status === 'canceled' && <p><X />This plan was canceled</p>}{event.status === 'active' && past && <p><Check />This plan has already happened</p>}{event.visitCount > 0 && <p><Flame />{event.visitCount} check-ins at this plan</p>}</div><p>{event.description}</p><div className="detail-actions"><JoinButton event={event} busy={busy} onJoin={onJoin} onVisit={() => void onAction(() => api.visitHangout(event.id), 'You’re checked in. Enjoy the company!')} /><button className="button secondary" onClick={onMap}><Map />Show on map</button></div>{event.isJoined && !event.isHost && event.status === 'active' && <button className="text-button" disabled={busy} onClick={() => void onAction(() => api.leaveHangout(event.id), 'You’ve left this plan.', true)}>Leave this plan</button>}{event.isHost && event.status === 'active' && !past && <button className="text-button" disabled={busy} onClick={onEdit}>Edit plan</button>}{event.isHost && event.status === 'active' && <button className="text-button" onClick={() => setCancel(!cancel)}>Cancel this plan</button>}{cancel && <div className="form"><p>Cancel this hangout for everyone?</p><button className="button danger" disabled={busy} onClick={() => void onAction(() => api.cancelHangout(event.id), 'The plan is canceled.', true)}>Yes, cancel it</button></div>}</>;
 }
 
 function Friends({ data, busy, onAction, onSignIn }: { data: AppData; busy: boolean; onAction: Action; onSignIn: () => void }) {
